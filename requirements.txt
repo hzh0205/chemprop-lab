@@ -1,0 +1,5 @@
+streamlit
+coolprop
+plotly
+pandas
+numpy
