@@ -371,37 +371,41 @@ tab_props, tab_chart, tab_about = st.tabs(["物性结果", "实验数据图表",
 
 with tab_props:
     st.subheader(f"{sub.name} @ {t_c:.1f} °C")
-
     if result["warnings"]:
         for w in result["warnings"]:
             st.warning(w)
 
     col1, col2, col3 = st.columns(3)
-
     with col1:
-        render_result_card(
-            "饱和蒸气压", result["vapor_pressure_kpa"], "kPa",
-            refs["vapor_pressure_kpa"][0], refs["vapor_pressure_kpa"][1],
-            abs_dev_vp, rel_dev_vp, vp_in, source=result["vapor_pressure_source"],
-        )
+        render_result_card("饱和蒸气压", result["vapor_pressure_kpa"], "kPa", refs["vapor_pressure_kpa"][0], refs["vapor_pressure_kpa"][1], abs_dev_vp, rel_dev_vp, vp_in, source=result["vapor_pressure_source"])
     with col2:
-        render_result_card(
-            "液相密度", result["liquid_density_kgm3"], "kg/m³",
-            refs["liquid_density_kgm3"][0], refs["liquid_density_kgm3"][1],
-            abs_dev_rho, rel_dev_rho, rho_in,
-        )
+        render_result_card("液相密度", result["liquid_density_kgm3"], "kg/m3", refs["liquid_density_kgm3"][0], refs["liquid_density_kgm3"][1], abs_dev_rho, rel_dev_rho, rho_in)
     with col3:
-        render_result_card(
-            "动力黏度", result["viscosity_mpas"], "mPa·s",
-            refs["viscosity_mpas"][0], refs["viscosity_mpas"][1],
-            abs_dev_mu, rel_dev_mu, mu_in,
-        )
+        render_result_card("动力黏度", result["viscosity_mpas"], "mPa·s", refs["viscosity_mpas"][0], refs["viscosity_mpas"][1], abs_dev_mu, rel_dev_mu, mu_in)
 
     st.caption(
-        "偏差定义：绝对偏差 = 计算值 − 参考值；相对偏差 = 绝对偏差 / 参考值 × 100%。"
-        " 参考值标签“参考点”表示命中手册节点，“插值参考”表示由相邻参考点线性插值得到，"
-        "“该温度点暂无手册参考值，仅显示计算值”表示温度在参考表范围内但该物性节点数据缺失，"
-        "“超出参考范围”表示温度已超出所有有效参考点的最小/最大温度。"
+        "偏差定义：绝对偏差 = 计算值 - 参考值；相对偏差 = 绝对偏差 / 参考值 × 100%。"
+        " 参考值标签“参考点”表示命中手册节点，“插值参考”表示由相邻参考点线性插值得到。"
+        " “该温度点暂无手册参考值，仅显示计算值” 表示温度在参考表范围内但该物性节点数据缺失，"
+        " “超出参考范围” 表示温度已超出所有有效参考点的最小/最大温度。"
+    )
+
+    # -------- F9 导出当前物性结果 --------
+    export_data = {
+        "物性": ["饱和蒸气压 (kPa)", "液相密度 (kg/m3)", "动力黏度 (mPa·s)"],
+        "计算值": [result["vapor_pressure_kpa"], result["liquid_density_kgm3"], result["viscosity_mpas"]],
+        "参考值": [refs["vapor_pressure_kpa"][0], refs["liquid_density_kgm3"][0], refs["viscosity_mpas"][0]],
+        "绝对偏差": [abs_dev_vp, abs_dev_rho, abs_dev_mu],
+        "相对偏差(%)": [rel_dev_vp, rel_dev_rho, rel_dev_mu]
+    }
+    df_export = pd.DataFrame(export_data)
+    csv = df_export.to_csv(index=False).encode('utf-8-sig')
+    
+    st.download_button(
+        label="📥 导出当前物性结果 (CSV)",
+        data=csv,
+        file_name=f"{sub.name}_{t_c}℃_物性数据.csv",
+        mime="text/csv",
     )
 
 with tab_chart:
@@ -492,7 +496,7 @@ with tab_about:
     st.subheader("说明与来源")
     st.markdown(
         f"""
-        **物质范围（MVP）**：水、乙醇。丙酮、苯等物质只保留配置表结构，当前未启用。
+        **物质范围（MVP）**：水、乙醇。当前版本已实现这两种常用物质的完整物性估算与误差对比，架构支持后续扩展更多物质。
 
         **饱和蒸气压**：优先调用 CoolProp `PropsSI("P", "T", T_K, "Q", 0, fluid)`。
         若 CoolProp 不可用或调用异常，自动 fallback 到安托因方程：
